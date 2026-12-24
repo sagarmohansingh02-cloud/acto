@@ -25,7 +25,7 @@ A small helper runs in the background and holds the fans, so they keep going whe
 
 You need an Apple silicon Mac with fans and macOS 14 or later. This is an early version, tested on one Mac so far: a MacBook Pro with M5 Pro.
 
-1. Download the DMG from the [latest release](https://github.com/sagarmohansingh02-cloud/acto/releases/latest), open it and drag Acto into Applications.
+1. Download the DMG from the [latest release](https://github.com/Sagarmohann/acto/releases/latest), open it and drag Acto into Applications.
 2. Open Acto. It isn't registered with Apple, so macOS blocks it the first time. Go to System Settings → Privacy & Security, scroll down and click **Open Anyway**.
 3. Click the temperature in the menu bar, then **Set Up Fan Control**. macOS asks for your password once, because only an administrator can control the fans.
 
@@ -38,7 +38,7 @@ To remove the helper, open Acto's settings and click **Uninstall** next to the f
 You need Xcode.
 
 ```bash
-git clone https://github.com/sagarmohansingh02-cloud/acto.git
+git clone https://github.com/Sagarmohann/acto.git
 cd acto
 scripts/build.sh
 cp -R build/Acto.app /Applications/
