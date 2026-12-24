@@ -53,17 +53,9 @@ public struct GPU_Info: Codable {
         self.renderUtilization = render
         self.tilerUtilization = tiler
     }
-    
-    public func remote() -> String {
-        var id = self.id
-        if self.id.isEmpty {
-            id = "0"
-        }
-        return "\(id),1,\(self.utilization ?? 0),\(self.renderUtilization ?? 0),\(self.tilerUtilization ?? 0),,"
-    }
 }
 
-public class GPUs: Codable, RemoteType, HistoryValues {
+public class GPUs: Codable, HistoryValues {
     private var queue: DispatchQueue = DispatchQueue(label: "com.sagarmohansingh.fanhold.GPU.SynchronizedArray")
     
     private var _list: [GPU_Info] = []
@@ -102,16 +94,6 @@ public class GPUs: Codable, RemoteType, HistoryValues {
             values["\(id).fps"] = gpu.fps.map { $0/100 }
         }
         return values
-    }
-    
-    public func remote() -> String? {
-        let list = self.list
-        var string = "\(list.count)"
-        for v in list {
-            string += ",\(v.remote())"
-        }
-        string += "$"
-        return string
     }
 }
 

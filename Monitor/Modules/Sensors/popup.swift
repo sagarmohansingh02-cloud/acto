@@ -44,6 +44,9 @@ internal final class SensorsModel: ObservableObject {
     
     @Published var opened: Set<String> = [] // groups and rows the user unfolded
     
+    var allFans: [Fan] = [] // hidden fans follow the mode too
+    var refresh: () -> Void = {}
+    
     private var pending: DispatchWorkItem?
     
     var linked: Bool {
@@ -95,13 +98,15 @@ internal final class SensorsModel: ObservableObject {
     private func send() {
         self.pending?.cancel()
         self.pending = nil
-        for i in self.fans.indices {
-            let fan = self.fans[i], rpm = Int((self.speeds[fan.id] ?? fan.minSpeed).rounded())
+        for i in self.allFans.indices {
+            let fan = self.allFans[i]
+            let speed = self.speeds[fan.id] ?? self.fans.first.flatMap { self.speeds[$0.id] } ?? fan.minSpeed
+            let rpm = Int(min(fan.maxSpeed, max(fan.minSpeed, speed)).rounded())
             switch self.pick {
             case .auto: SMCHelper.shared.set(fan.id, .auto)
             case .frost: SMCHelper.shared.set(fan.id, .frost)
             case .manual:
-                self.fans[i].customSpeed = rpm
+                self.allFans[i].customSpeed = rpm
                 SMCHelper.shared.set(fan.id, .speed(rpm))
             }
         }
@@ -304,6 +309,7 @@ private struct GroupsCard: View {
     
     private func toggle(_ id: String) {
         if self.model.opened.contains(id) { self.model.opened.remove(id) } else { self.model.opened.insert(id) }
+        self.model.refresh()
     }
 }
 
@@ -360,6 +366,7 @@ internal class Popup: PopupWrapper {
             ))
         ]))
         
+        self.model.refresh = { [weak self] in self?.render() }
         self.observers.append(NotificationCenter.default.addObserver(forName: .fanHelperState, object: nil, queue: .main) { [weak self] _ in
             self?.model.readChoices()
         })
@@ -430,6 +437,7 @@ internal class Popup: PopupWrapper {
     private func render() {
         let visible = self.sensors.filter { $0.popupState && (self.unknownSensorsState || $0.group != .unknown) }
         
+        self.model.allFans = self.sensors.compactMap { $0 as? Fan }.filter { !$0.isComputed }
         self.model.fans = visible.compactMap { $0 as? Fan }.filter { !$0.isComputed }
         self.model.readChoices()
         

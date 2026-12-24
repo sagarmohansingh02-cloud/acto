@@ -8,6 +8,8 @@ nice -n 10 xcodebuild -project Monitor/Stats.xcodeproj -scheme Stats -configurat
   -jobs 4 ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > build/xcodebuild.log 2>&1 \
   || { grep -E 'error:' build/xcodebuild.log | sort -u | head -40; exit 1 }
 rm -rf "$APP"; ditto build/dd/Build/Products/Release/Stats.app "$APP"
+mv "$APP/Contents/MacOS/Stats" "$APP/Contents/MacOS/Acto"
+/usr/libexec/PlistBuddy -c "Set :CFBundleExecutable Acto" "$APP/Contents/Info.plist"
 # Needs an Apple certificate (desktop widgets, the original helper), or not used here.
 rm -rf "$APP/Contents/PlugIns" "$APP/Contents/Library/LaunchServices" "$APP/Contents/Library/LaunchDaemons" "$R/smc"
 nice -n 10 swiftc -O -swift-version 5 -target arm64-apple-macos14.0 Monitor/SMC/smc.swift Helper/*.swift -o "$R/$L"

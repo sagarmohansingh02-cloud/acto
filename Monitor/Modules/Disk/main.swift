@@ -81,14 +81,9 @@ public struct drive: Codable {
     public var popupState: Bool {
         Store.shared.bool(key: "Disk_\(self.uuid)_popup", defaultValue: true)
     }
-    
-    public func remote() -> String {
-        let id = self.root ? disk_s.startupVolumeGroupID ?? self.uuid : self.uuid
-        return "\(id),\(self.size),\(self.size-self.free),,\(self.activity.read),\(self.activity.write)"
-    }
 }
 
-public class Disks: Codable, RemoteType, HistoryValues {
+public class Disks: Codable, HistoryValues {
     private var queue: DispatchQueue = DispatchQueue(label: "com.sagarmohansingh.fanhold.Disk.SynchronizedArray")
     private var _array: [drive] = []
     public var array: [drive] {
@@ -171,16 +166,6 @@ public class Disks: Codable, RemoteType, HistoryValues {
     
     func updateSMARTData(_ idx: Int, smart: smart_t?) {
         self.array[idx].smart = smart
-    }
-    
-    public func remote() -> String? {
-        let arr = self.array.filter({ !$0.removable })
-        var string = "\(arr.count)"
-        for v in arr {
-            string += ",\(v.remote())"
-        }
-        string += "$"
-        return string
     }
 }
 

@@ -12,7 +12,7 @@
 import Cocoa
 import Kit
 
-public struct RAM_Usage: Codable, RemoteType, HistoryValues {
+public struct RAM_Usage: Codable, HistoryValues {
     var total: Double
     var used: Double
     var free: Double
@@ -40,14 +40,6 @@ public struct RAM_Usage: Codable, RemoteType, HistoryValues {
         if self.total > 0 { values["usage"] = self.usage }
         if let percentage = self.pressure.percentage { values["pressure"] = Double(percentage)/100 }
         return values
-    }
-    
-    public func remote() -> String? {
-        guard let total = Int64(exactly: self.total),
-              let used = Int64(exactly: self.used),
-              let swap = Int64(exactly: self.swap.used) else { return nil }
-        let string = "\(total),\(used),,\(swap)$"
-        return string
     }
 }
 

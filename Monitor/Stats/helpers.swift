@@ -75,32 +75,9 @@ extension AppDelegate {
     internal func parseVersion() {
         let key = "version"
         let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
-        guard let updateInterval = AppUpdateInterval(rawValue: Store.shared.string(key: "update-interval", defaultValue: AppUpdateInterval.silent.rawValue)) else {
-            return
+        if !Store.shared.exist(key: key) || Store.shared.string(key: key, defaultValue: "") != currentVersion {
+            Store.shared.set(key: key, value: currentVersion)
         }
-        
-        if !Store.shared.exist(key: key) {
-            debug("Previous version not detected. Current version (\(currentVersion) set")
-        } else {
-            let prevVersion = Store.shared.string(key: key, defaultValue: "")
-            if prevVersion == currentVersion {
-                return
-            }
-            
-            if updateInterval != .silent && isNewestVersion(currentVersion: prevVersion, latestVersion: currentVersion) {
-                let title: String = localizedString("Successfully updated")
-                let subtitle: String = localizedString("Stats was updated to v", currentVersion)
-                
-                let id = showNotification(title: title, subtitle: subtitle, delegate: self)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
-                    removeNotification(id)
-                }
-            }
-            
-            debug("Detected previous version \(prevVersion). Current version (\(currentVersion) set")
-        }
-        
-        Store.shared.set(key: key, value: currentVersion)
     }
     
     internal func defaultValues() {
@@ -110,49 +87,6 @@ extension AppDelegate {
         
         self.updateDockIcon()
         
-        self.checkIfShouldShowSupportWindow()
-        self.supportActivity.interval = 60 * 60 * 24 * 30
-        self.supportActivity.repeats = true
-        self.supportActivity.schedule { (completion: @escaping NSBackgroundActivityScheduler.CompletionHandler) in
-            DispatchQueue.main.async {
-                self.checkIfShouldShowSupportWindow()
-            }
-            completion(NSBackgroundActivityScheduler.Result.finished)
-        }
-        
-        self.supportRetryActivity.interval = 60 * 30
-        self.supportRetryActivity.repeats = true
-        self.supportRetryActivity.schedule { (completion: @escaping NSBackgroundActivityScheduler.CompletionHandler) in
-            DispatchQueue.main.async {
-                self.tryToShowSupportWindow()
-            }
-            completion(NSBackgroundActivityScheduler.Result.finished)
-        }
-        
-        if let updateInterval = AppUpdateInterval(rawValue: Store.shared.string(key: "update-interval", defaultValue: AppUpdateInterval.silent.rawValue)) {
-            self.updateActivity.invalidate()
-            self.updateActivity.repeats = true
-            
-            debug("Application update interval is '\(updateInterval.rawValue)'")
-            
-            switch updateInterval {
-            case .oncePerDay: self.updateActivity.interval = 60 * 60 * 24
-            case .oncePerWeek: self.updateActivity.interval = 60 * 60 * 24 * 7
-            case .oncePerMonth: self.updateActivity.interval = 60 * 60 * 24 * 30
-            case .atStart:
-                self.checkForNewVersion()
-                return
-            case .silent:
-                self.checkForNewVersion(silent: true)
-                return
-            default: return
-            }
-            
-            self.updateActivity.schedule { (completion: @escaping NSBackgroundActivityScheduler.CompletionHandler) in
-                self.checkForNewVersion()
-                completion(NSBackgroundActivityScheduler.Result.finished)
-            }
-        }
     }
     
     internal func setup(completion: @escaping () -> Void) {
@@ -171,13 +105,6 @@ extension AppDelegate {
         }
         Store.shared.set(key: "setupProcess", value: true)
     }
-    
-    /// Acto never updates itself: a release from the Stats website would replace it.
-    internal func checkForNewVersion(silent: Bool = false) {}
-    
-    // The donation reminders of Stats are off in this build.
-    public func checkIfShouldShowSupportWindow() {}
-    public func tryToShowSupportWindow(interaction: Bool = false) {}
     
     @objc internal func listenForAppPause() {
         for m in modules {

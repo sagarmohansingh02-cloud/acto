@@ -517,7 +517,6 @@ private class MenuItem: NSView {
         case "RAM", "Battery": return .systemGreen
         case "Sensors": return .systemTeal
         case "Clock": return .systemOrange
-        case "Remote": return .systemPurple
         default: return .systemGray
         }
     }

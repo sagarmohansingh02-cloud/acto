@@ -20,9 +20,7 @@ import Sensors
 import GPU
 import Bluetooth
 import Clock
-import Remote
 
-let updater = Updater(github: "exelban/stats", url: "https://api.mac-stats.com/release/latest")
 var modules: [Module] = [
     CPU(),
     GPU(),
@@ -32,24 +30,18 @@ var modules: [Module] = [
     Network(),
     Battery(),
     Bluetooth(),
-    Clock(),
-    Remote()
+    Clock()
 ]
 
 @main
 class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     internal var settingsWindow: SettingsWindow?
-    internal var updateWindow: UpdateWindow?
     internal var setupWindow: SetupWindow?
-    internal var supportWindow: SupportWindow?
     
     internal var menuBarItem: NSStatusItem? = nil
     internal var combinedView: CombinedView = CombinedView()
     internal var modulesMounted: Bool = false
     
-    internal let updateActivity = NSBackgroundActivityScheduler(identifier: "com.sagarmohansingh.fanhold.updateCheck")
-    internal let supportActivity = NSBackgroundActivityScheduler(identifier: "com.sagarmohansingh.fanhold.support")
-    internal let supportRetryActivity = NSBackgroundActivityScheduler(identifier: "com.sagarmohansingh.fanhold.supportRetry")
     
     internal var clickInNotification: Bool = false
     
@@ -90,9 +82,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         
         NotificationCenter.default.addObserver(self, selector: #selector(self.listenForAppPause), name: .pause, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(self.handleToggleSettings), name: .toggleSettings, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(self.handleRemoteAuthenticated), name: .remoteAuthenticated, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(self.handleRemoteUpdate), name: .remoteUpdate, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(self.handlePopupVisibility), name: .popupVisibilityChanged, object: nil)
         
         info("Stats started in \((startingPoint.timeIntervalSinceNow * -1).rounded(toPlaces: 4)) seconds")
         self.startTS = Date()
@@ -102,7 +91,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         self.popupHotKeys = nil
         modules.forEach{ $0.terminate() }
         DB.shared.flush()
-        SystemStats.shared.terminate()
     }
     
     func applicationDidUpdate(_ notification: Notification) {
@@ -145,25 +133,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         self.ensureSettingsWindow().open(module: module)
     }
     
-    @objc private func handleRemoteAuthenticated() {
-        DispatchQueue.main.async {
-            self.checkIfShouldShowSupportWindow()
-        }
-    }
-    
-    @objc private func handleRemoteUpdate() {
-        DispatchQueue.main.async {
-            self.checkForNewVersion(silent: true)
-        }
-    }
-    
-    @objc private func handlePopupVisibility(_ notification: Notification) {
-        guard let state = notification.userInfo?["state"] as? Bool, !state else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            self.tryToShowSupportWindow(interaction: true)
-        }
-    }
-    
     private func showSettingsIfNoActiveWidgets() {
         if self.pauseState { return }
         if Store.shared.bool(key: "CombinedModules", defaultValue: false), CombinedModulesWidget.current != .widgets { return }
@@ -177,17 +146,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         let w = SettingsWindow()
         w.onClose = { [weak self] in
             self?.settingsWindow = nil
-            self?.tryToShowSupportWindow(interaction: true)
         }
         self.settingsWindow = w
-        return w
-    }
-    
-    internal func ensureUpdateWindow() -> UpdateWindow {
-        if let w = self.updateWindow { return w }
-        let w = UpdateWindow()
-        w.onClose = { [weak self] in self?.updateWindow = nil }
-        self.updateWindow = w
         return w
     }
     
@@ -199,31 +159,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         return w
     }
     
-    internal func ensureSupportWindow() -> SupportWindow {
-        if let w = self.supportWindow { return w }
-        let w = SupportWindow()
-        w.onClose = { [weak self] in self?.supportWindow = nil }
-        self.supportWindow = w
-        return w
-    }
-    
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         self.clickInNotification = true
-        
-        if let uri = response.notification.request.content.userInfo["url"] as? String {
-            debug("Downloading new version of app...")
-            if let url = URL(string: uri) {
-                updater.download(url, completion: { path in
-                    updater.install(path: path) { error in
-                        if let error {
-                            showAlert("Error update Stats", error, .critical)
-                        }
-                    }
-                })
-            }
-        }
         
         completionHandler()
     }
@@ -242,15 +181,21 @@ private enum Snapshot {
         RunLoop.main.run(until: Date().addingTimeInterval(12))
         let settings = SettingsWindow()
         var images = modules.compactMap { module in module.snapshot().map { (module.name, $0) } }
-        if let view = settings.contentView {
+        for page in ["Dashboard", "Settings"] {
+            NotificationCenter.default.post(name: .openModuleSettings, object: nil, userInfo: ["module": page])
+            guard let view = settings.contentView else { continue }
             view.layoutSubtreeIfNeeded()
             RunLoop.main.run(until: Date().addingTimeInterval(0.5))
-            if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
-                view.cacheDisplay(in: view.bounds, to: bitmap)
-                let image = NSImage(size: view.bounds.size)
+            // Long pages scroll, so take the whole list instead of the visible part.
+            if let list = Snapshot.lists(in: view).filter({ !$0.isHiddenOrHasHiddenAncestor }).max(by: { $0.bounds.width < $1.bounds.width }),
+               let bitmap = list.bitmapImageRepForCachingDisplay(in: list.bounds) {
+                list.cacheDisplay(in: list.bounds, to: bitmap)
+                let image = NSImage(size: list.bounds.size)
                 image.addRepresentation(bitmap)
-                images.append(("Settings", image))
+                images.append((page, image))
             }
+        }
+        if let view = settings.contentView {
             // The sidebar, the narrowest list, draws nothing until it is on screen.
             if let list = Snapshot.lists(in: view).filter({ $0.bounds.width > 0 }).min(by: { $0.bounds.width < $1.bounds.width }),
                let bitmap = list.bitmapImageRepForCachingDisplay(in: list.bounds) {

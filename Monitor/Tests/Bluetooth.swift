@@ -74,6 +74,7 @@ class BluetoothTests: XCTestCase {
     
     func testDeviceReplacementAtSameCount() {
         let popup = Popup()
+        popup.prepareForDisplay()
         let settings = Settings()
         let notifications = Notifications(.bluetooth)
         let transitions = [["bluetooth", "mouse"], ["usb", "mouse"], ["bluetooth", "mouse"], ["mouse"], [], ["usb"]]
@@ -90,6 +91,8 @@ class BluetoothTests: XCTestCase {
         for addresses in transitions {
             let list = addresses.map({ self.device(address: $0, name: $0) })
             popup.batteryCallback(list)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            popup.appear()
             settings.setList(list)
             notifications.callback(list)
             

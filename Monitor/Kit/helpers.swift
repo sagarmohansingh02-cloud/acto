@@ -661,23 +661,12 @@ public func syncShell(_ args: String) -> String {
         error("syncShell: \(err.localizedDescription)")
         return ""
     }
-    task.waitUntilExit()
-    
+    // Read first: a command with a lot of output would otherwise wait for us while we wait for it.
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
+    task.waitUntilExit()
     let output = String(data: data, encoding: .utf8) ?? ""
     
     return output
-}
-
-public func isNewestVersion(currentVersion: String, latestVersion: String) -> Bool {
-    let current = Version(currentVersion)
-    let latest = Version(latestVersion)
-    if current.beta == nil && latest.beta != nil { return false }
-    if latest.number != current.number { return latest.number > current.number }
-    
-    guard let currentBeta = current.beta else { return false }
-    guard let latestBeta = latest.beta else { return true }
-    return latestBeta > currentBeta
 }
 
 public func showNotification(title: String, subtitle: String? = nil, userInfo: [AnyHashable: Any] = [:], delegate: UNUserNotificationCenterDelegate? = nil) -> String {

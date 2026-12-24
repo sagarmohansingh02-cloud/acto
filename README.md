@@ -41,7 +41,7 @@ To remove the helper, open Acto's settings and click **Uninstall** next to the f
 
 - Its own fan helper with the three modes above. There is no way to switch the fans off.
 - Redesigned panels and settings sidebar.
-- No self-update and no donation reminders. To support the original author, visit [Stats](https://github.com/exelban/stats).
+- No remote monitoring account, no self-update and no donation reminders. Nothing about your Mac is sent to a Stats server, except that the optional Network module asks `ip.mac-stats.com` for your public IP address. To support the original author, visit [Stats](https://github.com/exelban/stats).
 - No desktop widgets, which need an Apple developer certificate.
 
 ## Folders
@@ -50,7 +50,7 @@ To remove the helper, open Acto's settings and click **Uninstall** next to the f
 - `Helper`: the background fan helper
 - `tests`: checks for the fan logic
 
-`Acto.app/Contents/MacOS/Stats --snapshot <folder>` saves a picture of every enabled panel without showing a window.
+`Acto.app/Contents/MacOS/Acto --snapshot <folder>` saves a picture of every enabled panel without showing a window.
 
 ## Safety
 

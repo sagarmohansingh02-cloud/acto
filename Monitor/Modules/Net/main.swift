@@ -75,7 +75,7 @@ enum WiFiLocationAuthorization: String, Codable {
     case notDetermined, denied, authorized
 }
 
-public struct Network_Usage: Codable, RemoteType, HistoryValues {
+public struct Network_Usage: Codable, HistoryValues {
     var bandwidth: Bandwidth = Bandwidth()
     var total: Bandwidth = Bandwidth()
     var lastReset: Date? = Date()
@@ -108,12 +108,6 @@ public struct Network_Usage: Codable, RemoteType, HistoryValues {
         self.connectionType = nil
         
         self.wifiDetails.reset()
-    }
-    
-    public func remote() -> String? {
-        let addr = "\(self.laddr.v4 ?? ""),\(self.laddr.v6 ?? ""),\(self.raddr.v4 ?? ""),\(self.raddr.v6 ?? "")"
-        let string = "1,\(self.interface?.BSDName ?? ""),1,\(self.bandwidth.download),\(self.bandwidth.upload),\(addr)$"
-        return string
     }
 }
 

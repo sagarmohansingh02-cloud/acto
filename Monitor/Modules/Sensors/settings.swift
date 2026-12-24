@@ -15,7 +15,6 @@ import Kit
 internal class Settings: NSStackView, Settings_v {
     private var updateIntervalValue: Int = 3
     private var hidState: Bool
-    private var fanSpeedState: Bool = false
     private var fansSyncState: Bool = false
     private var unknownSensorsState: Bool = false
     private var fanValueState: FanValue = .percentage
@@ -42,7 +41,6 @@ internal class Settings: NSStackView, Settings_v {
         
         self.updateIntervalValue = Store.shared.int(key: "\(self.title)_updateInterval", defaultValue: self.updateIntervalValue)
         self.hidState = Store.shared.bool(key: "\(self.title)_hid", defaultValue: self.hidState)
-        self.fanSpeedState = Store.shared.bool(key: "\(self.title)_speed", defaultValue: self.fanSpeedState)
         self.fansSyncState = Store.shared.bool(key: "\(self.title)_fansSync", defaultValue: self.fansSyncState)
         self.unknownSensorsState = Store.shared.bool(key: "\(self.title)_unknown", defaultValue: self.unknownSensorsState)
         self.fanValueState = FanValue(rawValue: Store.shared.string(key: "\(self.title)_fanValue", defaultValue: self.fanValueState.rawValue)) ?? .percentage
@@ -61,10 +59,6 @@ internal class Settings: NSStackView, Settings_v {
                 action: #selector(self.toggleFanValue),
                 items: FanValues,
                 selected: self.fanValueState.rawValue
-            )),
-            PreferencesRow(localizedString("Save the fan speed"), component: self.switchView(
-                action: #selector(self.toggleSpeedState),
-                state: self.fanSpeedState
             )),
             PreferencesRow(localizedString("Synchronize fan's control"), component: self.switchView(
                 action: #selector(self.toggleFansSync),
@@ -179,11 +173,6 @@ internal class Settings: NSStackView, Settings_v {
         self.updateIntervalValue = value
         Store.shared.set(key: "\(self.title)_updateInterval", value: value)
         self.setInterval(value)
-    }
-    @objc private func toggleSpeedState(_ sender: NSControl) {
-        self.fanSpeedState = controlState(sender)
-        Store.shared.set(key: "\(self.title)_speed", value: self.fanSpeedState)
-        self.callback()
     }
     @objc private func toggleHID(_ sender: NSControl) {
         self.hidState = controlState(sender)
