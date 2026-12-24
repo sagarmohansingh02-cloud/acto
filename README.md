@@ -21,9 +21,21 @@ Acto shows CPU, GPU, memory, temperatures and other sensors, and lets you contro
 
 A small helper runs in the background and holds the fans, so they keep going when Acto is closed. It gives them back to macOS when the Mac sleeps, when the helper stops, or when it cannot read a temperature.
 
-## Build and install
+## Install
 
-You need an Apple silicon Mac with fans, macOS 14 or later, and Xcode. Acto has been tested on one Mac so far, a MacBook Pro with M5 Pro.
+You need an Apple silicon Mac with fans and macOS 14 or later. This is an early version, tested on one Mac so far: a MacBook Pro with M5 Pro.
+
+1. Download the DMG from the [latest release](https://github.com/sagarmohansingh02-cloud/acto/releases/latest), open it and drag Acto into Applications.
+2. Open Acto. It isn't registered with Apple, so macOS blocks it the first time. Go to System Settings → Privacy & Security, scroll down and click **Open Anyway**.
+3. Click the temperature in the menu bar, then **Set Up Fan Control**. macOS asks for your password once, because only an administrator can control the fans.
+
+Quit any other app that controls the fans first, including Stats and Macs Fan Control.
+
+To remove the helper, open Acto's settings and click **Uninstall** next to the fan helper. Do this before you delete the app.
+
+## Build it yourself
+
+You need Xcode.
 
 ```bash
 git clone https://github.com/sagarmohansingh02-cloud/acto.git
@@ -32,10 +44,6 @@ scripts/build.sh
 cp -R build/Acto.app /Applications/
 open /Applications/Acto.app
 ```
-
-Click the temperature in the menu bar, then **Set Up Fan Control**. macOS asks for your password once, because only an administrator can control the fans.
-
-To remove the helper, open Acto's settings and click **Uninstall** next to the fan helper.
 
 ## Differences from Stats
 
